@@ -1,107 +1,91 @@
 # Gestion de parking 2026
 
-MVP en Python pour gérer les entrées, les sorties et le paiement des tickets d'un parking. Les données sont stockées localement dans une base SQLite (`tickets.db`), créée automatiquement au premier lancement.
+Application Python de gestion d’un parking. Elle permet de créer des tickets d’entrée, d’enregistrer les sorties, de calculer et confirmer les paiements, et de consulter les tickets. Les données sont stockées dans une base SQLite (`tickets.db`), créée au lancement.
 
-> Présentation du projet : [wiki](https://github.com/maxdrk/Gestion-de-parking-2026/wiki)
+Présentation du projet : [wiki](https://github.com/maxdrk/Gestion-de-parking-2026/wiki).
 
----
+## Lancer l’application
 
-## Lancer l'application
+### Depuis les sources
 
-Les scripts se lancent **depuis la racine du projet** :
+Les commandes s’exécutent depuis la racine du projet. Les scripts `run_env` créent un environnement virtuel, installent les dépendances et démarrent la version console.
 
-```Windows
-.\run_env.ps1        # PowerShell
+Windows PowerShell :
+
+```powershell
+.\run_env.ps1
 ```
 
-```Linux / macOS
-bash run_env.sh      # Bash
+Linux / macOS :
+
+```bash
+bash run_env.sh
 ```
 
-Ils créent un environnement virtuel, installent les dépendances (`pandas`, `pandastable`, `textual`), puis démarrent la version console.
+Si Python et les dépendances sont déjà installés, lancer directement l’interface voulue :
 
-Si les dépendances sont déjà installées, on peut lancer directement depuis la racine :
-
-- `python main_cli.py` : version console
-- `python main_gui.py` : interface graphique (Tkinter)
-- `python main_tui.py` : interface terminal (Textual)
-
-## Utilisation
-
-**Menu principal**
-
-- **1. Entrer / sortir** : ouvre le menu des tickets
-- **2. Payer** : saisir le numéro du ticket pour calculer et confirmer le paiement
-- **0. Quitter le programme**
-
-**Menu des tickets**
-
-- **1.** Introduire une entrée
-- **2.** Introduire une sortie
-- **3.** Afficher la base de données
-- **0.** Revenir au menu principal
-
-## Tarification du MVP
-
-- Les 30 premières minutes sont gratuites.
-- Ensuite, chaque quart d'heure commencé coûte 0,30 €.
-- Maximum de 12 € par 24 h.
-
-## Structure du projet
-
+```bash
+python main_cli.py   # Console
+python main_gui.py   # Interface graphique Tkinter
+python main_tui.py   # Interface terminal Textual
 ```
-├── main_cli.py            ← version console
-├── main_gui.py            ← interface graphique
-├── main_tui.py            ← interface terminal
-├── requirements.txt
-├── run_env.ps1
-├── run_env.sh
-├── docs/
-│   ├── Cahier des charges/
-│   ├── Diagrammes/
-│   └── Use Case/
-├── classe/                ← code partagé par les interfaces
-│   ├── sql.py             ← connexion à la base de données
-│   └── parking.py         ← gestion des places
+
+### Exécutable Windows
+
+Un exécutable Windows est disponible dans `output/valmont.exe`. Il peut être démarré directement depuis l’Explorateur de fichiers. La base `tickets.db` est créée dans le dossier de travail au premier lancement.
+
+## Fonctionnalités
+
+- **Console (`main_cli.py`)** : entrée, sortie et paiement d’un ticket.
+- **Interface graphique (`main_gui.py`)** : tableau des tickets, recherche par numéro ou plaque, entrée avec plaque belge, enregistrement d’une sortie et paiement.
+- **Interface terminal (`main_tui.py`)** : gestion des tickets et paiements dans un terminal.
+- **Capacité** : 220 places par défaut.
+- **Tarification** : 30 minutes gratuites, puis 0,30 € par quart d’heure commencé, avec un maximum de 12 €.
+
+Le format de plaque belge accepté par l’interface graphique est `1-ABC-123` ou `2-ABC-123`. Les espaces et tirets peuvent être omis lors de la saisie ; la plaque est enregistrée avec les tirets.
+
+## Arborescence
+
+```text
+├── main_cli.py              # Point d’entrée console
+├── main_gui.py              # Point d’entrée interface graphique
+├── main_tui.py              # Point d’entrée interface terminal
+├── requirements.txt         # Dépendances Python
+├── run_env.ps1              # Installation et lancement sous Windows
+├── run_env.sh               # Installation et lancement sous Linux/macOS
+├── output/
+│   └── valmont.exe           # Exécutable Windows
+├── classe/
+│   ├── sql.py                # Connexion et initialisation SQLite
+│   └── parking.py            # Vérification de la capacité
 ├── cli/
-│   ├── tickets/           ← entrées, sorties, affichage
-│   └── payment/           ← calcul et confirmation du paiement
+│   ├── tickets/              # Entrées, sorties et affichage des tickets
+│   └── payment/              # Paiement
 ├── gui/
-│   ├── gui.py
-│   └── ticket.py
-└── tui/
-    ├── tui.py
-    └── tui.tcss
+│   ├── gui.py                # Fenêtres et interactions graphiques
+│   ├── ticket.py             # Logique des tickets de l’interface graphique
+│   ├── parking.py
+│   └── sql.py
+├── tui/
+│   ├── tui.py                # Interface terminal
+│   ├── main_tui.py
+│   └── tui.tcss              # Styles Textual
+├── src/
+│   └── requirement.txt
+└── docs/                     # Cahier des charges et diagrammes
 ```
 
-## Branches
+## Dépendances
 
-- **`main`** : version stable.
-- **`dev`** : intégration de nos fonctionnalités terminées.
-- **`enter-exit`** : gestion des entrées et sorties.
-- **`payment`** : paiement des tickets.
+Les dépendances Python sont listées dans `requirements.txt` : `pandas`, `pandastable` et `textual`.
 
-## Avancement
+## Documentation
 
-- **Cahier des charges** : terminé
-- **Diagramme use case** : terminé
-- **Diagramme de classes** : terminé
-- **Diagrammes de séquence** : en cours
-  - Maxime -> OK
-  - Gregory -> OK
-  - Liam -> OK
-  - Vladyslav -> OK
-- **MVP entrée / sortie / paiement** : terminé
-
-**Répartition du cahier des charges** (sur base du [template EPHEC](https://moodle.ephec.be/pluginfile.php/1111827/mod_resource/content/0/Cahier%20des%20Charges%20-%20Template.pdf)) :
-
-- **Maxime** et **Liam** : parties 1 à 3 (non incluse)
-- **Gregory** et **Vladyslav** : parties 3 à 6
-
-## Usage de l'IA
-
-*L'IA Claude Opus 5.5 (Anthropic), en effort moyen, a été utilisée pour aider à la mise en forme de ce README.*
+- [Wiki du projet](https://github.com/maxdrk/Gestion-de-parking-2026/wiki)
+- Cahier des charges : `docs/Cahier des charges/cdc.md`
+- Diagrammes : `docs/Diagrammes/`
+- Cas d’utilisation : `docs/Use Case/`
 
 ---
 
-© Maxime Derick, Gregory Kabasele, Liam Bruyère, Vladyslav Volodichev
+© Maxime Derick, Gregory Kabasele, Liam Bruyère et Vladyslav Volodichev
