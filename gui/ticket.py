@@ -8,6 +8,20 @@ import pandas as pd
 from io import StringIO
 import math
 
+def lire_numero_ticket(saisie : str) -> int : 
+    """convertirr le texte de la barre de recherche en numéro de ticket
+
+    pre : aucune 
+    post renvoie le numéro saisi, espaces autour ignorés. ne modifie rien 
+    exceptions :
+        ValueError si saisi n'est pas un nombre entier strictement positif. 
+    """ 
+    texte = saisie.strip()
+    est_numero_valide = texte.isdigit() and int(texte) > 0 
+    if not est_numero_valide :
+        raise ValueError("le numéro de ticket doit être un nombre entier positif.")
+    return int(texte)     
+
 class Ticket:
 
     def __init__(self):
@@ -102,9 +116,20 @@ class Ticket:
         data = [dict(zip(colonnes, ligne)) for ligne in lignes]
         return json.dumps(data, ensure_ascii=False, indent=4)
 
-    def toPandas(self):
-        cursor = self.__sql.Command(
-            'SELECT id AS "référence", heure_entree AS "arrivée", heure_sortie AS "sortie" , paid_ticket as payé FROM tickets')
+    def toPandas(self, numero: int | None = None) -> pd.DataFrame: 
+        """ renvoie les tickets sous formes de tableau, prêt à être affichés. 
+        pre : aucune 
+        post : renvoie tous les tickets si numero vaut None, sinon uniquement 
+        le ticket portant ce numéro (tableau vide s'il n'existe pas) 
+        le tableau renvoyé est aussi rangé dans le self.DateFrame. 
+        """ 
+        requete = 'SELECT id AS "référence", heure_entree AS "arrivée", heure_sortie AS "sortie", paid_ticket as payé FROM tickets' 
+        parametres = () 
+        if numero is not None : 
+            requete += " Where id = ?" 
+            parametres = (numero,) 
+        cursor = self.__sql.Command(requete, parametres) 
+
         colonnes = [description[0] for description in cursor.description]
         lignes = cursor.fetchall()
         self.dataframe = pd.DataFrame(lignes, columns=colonnes)

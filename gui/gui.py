@@ -1,6 +1,6 @@
 import tkinter as tk
 from classe.sql import SQL 
-from gui.ticket import Ticket
+from gui.ticket import Ticket, lire_numero_ticket
 from tkinter import messagebox
 from classe.parking import Parking
 from tkinter import ttk
@@ -41,7 +41,8 @@ class GUI:
 
 
     def refreshTable(self):
-        self.dataframe = self.ticket.toPandas()
+        self.dataframe = self.ticket.toPandas(self.__numero_recherche)
+        self.afficher_resultat_recherche()
         self.__status_label.config(
             text=f"Il reste {self.parking.verifCapacity()} places disponibles"
         )
@@ -75,6 +76,7 @@ class GUI:
 
     def StatusPage(self):
         self.__status_frame = tk.Frame(self.app)
+
         self.__title = tk.Label(self.__status_frame,text="Tableau de bord - Parking",font=("Arial", 18))
         self.__title.pack(pady=15)
         self.__status_label = tk.Label( self.__status_frame,text="",font=("Arial", 12, "bold"))
@@ -85,13 +87,55 @@ class GUI:
         tk.Button(self.__actions_frame,text="Enregistrer sortie",width=18,command=self.sortiSelection).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Payer ticket",width=18,command=self.payerSelection).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Actualiser",width=12,command=self.refreshTable).pack(side="left", padx=5)
+        self.creer_barre_recherche()
         self.__table_frame = tk.Frame(self.__status_frame)
         self.__table_frame.pack(fill="both", expand=True, padx=20, pady=10)
         tk.Button(self.__status_frame,text="Quitter",command=self.quitApp).pack(pady=10)
 
     def enter(self):
         self.ticket.enter()
-        self.refreshTable()    
+        self.effacer_recherche()
+
+    def creer_barre_recherche(self) : 
+        self.__numero_recherche = None 
+        barre = tk.Frame(self.__status_frame) 
+        barre.pack(fill='x', padx=20, pady=5)
+        tk.Label(barre, text= "N° de ticket :").pack(side="left",padx=5) 
+        self.__recherche = tk.Entry(barre, width=20) 
+        self.__recherche.pack(side="left", padx=5)
+        self.__recherche.bind("<Return>", lambda event: self.rechercher_ticket())
+        tk.Button(barre, text="Rechercher", width=12, command=self.rechercher_ticket).pack(side="left", padx=5)
+        tk.Button(barre, text="Tout afficher", width=12, command=self.effacer_recherche).pack(side="left", padx=5)
+        self.__resultat_recherche = tk.Label(barre, text="")
+        self.__resultat_recherche.pack(side="left", padx=10)
+
+    def rechercher_ticket(self):
+        saisie = self.__recherche.get()
+        if not saisie.strip(): 
+            self.effacer_recherche()
+            return 
+        try : 
+            numero = lire_numero_ticket(saisie) 
+        except ValueError as erreur : 
+            messagebox.showerror("Recherche",str(erreur))
+            return
+        self.__numero_recherche = numero 
+        self.refreshTable()
+
+    def effacer_recherche(self): 
+        self.__recherche.delete(0, tk.END) 
+        self.__numero_recherche = None 
+        self.refreshTable() 
+
+    def afficher_resultat_recherche(self) : 
+        if self.__numero_recherche is None:
+            texte = "" 
+        elif self.dataframe.empty : 
+            texte =f"aucun ticket n° {self.__numero_recherche}" 
+        else : 
+            texte = f"ticket n° {self.__numero_recherche} trouvé " 
+        self.__resultat_recherche.config(text=texte)
+
 
     def onSelect(self,event):
         selection = self.tableau.selection()
