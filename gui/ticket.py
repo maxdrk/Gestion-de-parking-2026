@@ -7,13 +7,7 @@ import json
 import pandas as pd
 from io import StringIO
 import math
-
-def lire_numero_ticket(saisie : str) -> int : 
-    texte = saisie.strip()
-    est_numero_valide = texte.isdigit() and int(texte) > 0 
-    if not est_numero_valide :
-        raise ValueError("le numéro de ticket doit être un nombre entier positif.")
-    return int(texte)     
+import re
 
 class Ticket:
 
@@ -22,9 +16,31 @@ class Ticket:
         self.__sql = SQL()
         self.toPandas()
 
-    def enter(self):
+
+    def lireNumeroTicket(self ,saisie : str) -> int : 
+        texte = saisie.strip()
+        est_numero_valide = texte.isdigit() and int(texte) > 0 
+        if not est_numero_valide :
+            raise ValueError("le numéro de ticket doit être un nombre entier positif.")
+        return int(texte)     
+
+    @staticmethod
+    def normaliserPlaque(saisie: str) -> str:
+        compacte = re.sub(r"[\s-]", "", saisie).upper()
+        if not re.fullmatch(r"[12][A-Z]{3}\d{3}", compacte):
+            raise ValueError("Format belge attendu : 1-ABC-123 (ex. 2-ABC-123).")
+        return f"{compacte[0]}-{compacte[1:4]}-{compacte[4:]}"
+
+    def enter(self, plaque: str):
+        try:
+            plaque = self.normaliserPlaque(plaque)
+        except ValueError as erreur:
+            messagebox.showerror("Plaque invalide", str(erreur))
+            return None
         if self.__parking.verifCapacity():
-            command = self.__sql.Command(  "INSERT INTO tickets DEFAULT VALUES")
+            command = self.__sql.Command(
+                "INSERT INTO tickets (plaque) VALUES (?)", (plaque,)
+            )
             if isinstance(command, Exception):
                 messagebox.showerror("Erreur",f"Erreur lors de la génération du ticket : {command}")
                 return None
@@ -102,18 +118,22 @@ class Ticket:
             messagebox.showinfo("Succès", "Paiement enregistré !")
 
     def FormatJson(self):
-        cursor = self.__sql.Command("SELECT id as référence,heure_entree as arrivée, heure_sortie as sortie FROM tickets")
+        cursor = self.__sql.Command("SELECT id as référence, plaque, heure_entree as arrivée, heure_sortie as sortie FROM tickets")
         colonnes = [description[0] for description in cursor.description]
         lignes = cursor.fetchall()
         data = [dict(zip(colonnes, ligne)) for ligne in lignes]
         return json.dumps(data, ensure_ascii=False, indent=4)
 
-    def toPandas(self, numero: int | None = None) -> pd.DataFrame: 
-        requete = 'SELECT id AS "référence", heure_entree AS "arrivée", heure_sortie AS "sortie", paid_ticket as payé FROM tickets' 
+    def toPandas(self, recherche: int | str | None = None) -> pd.DataFrame:
+        requete = 'SELECT id AS "référence", plaque AS "plaque", heure_entree AS "arrivée", heure_sortie AS "sortie", paid_ticket as payé FROM tickets'
         parametres = () 
-        if numero is not None : 
-            requete += " Where id = ?" 
-            parametres = (numero,) 
+        if recherche is not None:
+            if isinstance(recherche, int):
+                requete += " WHERE id = ?"
+            else:
+                requete += " WHERE UPPER(REPLACE(REPLACE(plaque, ' ', ''), '-', '')) = ?"
+                recherche = recherche.replace("-", "")
+            parametres = (recherche,)
         cursor = self.__sql.Command(requete, parametres) 
 
         colonnes = [description[0] for description in cursor.description]
@@ -126,10 +146,10 @@ class Ticket:
                 self.dataframe[col_id], errors="coerce"
             ).astype("Int64")
 
-            col_sortie = self.dataframe.columns[2]
+            col_sortie = self.dataframe.columns[3]
             self.dataframe[col_sortie] = self.dataframe[col_sortie].fillna("En cours")
 
-            col_paye = self.dataframe.columns[3]
+            col_paye = self.dataframe.columns[4]
 
             valeurs = pd.to_numeric(self.dataframe[col_paye], errors="coerce")
             self.dataframe[col_paye] = valeurs.map({

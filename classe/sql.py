@@ -15,6 +15,12 @@ class SQL:
                 paid_ticket BOOLEAN DEFAULT FALSE
             )
         """)
+        # Les bases créées avant l'ajout des plaques doivent rester utilisables.
+        colonnes = {
+            ligne[1] for ligne in self.__connection.execute("PRAGMA table_info(tickets)")
+        }
+        if "plaque" not in colonnes:
+            self.__connection.execute("ALTER TABLE tickets ADD COLUMN plaque TEXT")
         self.__connection.commit()
     def CloseSql(self):
         self.__connection.close()

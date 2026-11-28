@@ -1,7 +1,8 @@
 import tkinter as tk
 from classe.sql import SQL 
-from gui.ticket import Ticket, lire_numero_ticket
+from gui.ticket import Ticket
 from tkinter import messagebox
+from tkinter import simpledialog
 from classe.parking import Parking
 from tkinter import ttk
 from pandastable import Table
@@ -27,12 +28,10 @@ class GUI:
 
         if self.current_page is not None:
             self.current_page.pack_forget()
-
         if page == self.__status_frame:
             self.app.geometry("900x600")
             self.refreshTable()
             page.pack(fill="both", expand=True, padx=20, pady=20)
-
         else:
             self.app.geometry("500x500")
             page.pack(pady=30)
@@ -92,14 +91,17 @@ class GUI:
         tk.Button(self.__status_frame,text="Quitter",command=self.quitApp).pack(pady=10)
 
     def enter(self):
-        self.ticket.enter()
+        plaque = simpledialog.askstring("Nouvelle entrée", "Plaque d'immatriculation :", parent=self.app)
+        if plaque is None:
+            return
+        self.ticket.enter(plaque)
         self.effacerRecherche()
 
     def creerBarreRecherche(self) : 
         self.__numero_recherche = None 
         barre = tk.Frame(self.__status_frame) 
         barre.pack(fill='x', padx=20, pady=5)
-        tk.Label(barre, text= "N° de ticket :").pack(side="left",padx=5) 
+        tk.Label(barre, text= "N° ticket / plaque :").pack(side="left",padx=5) 
         self.__recherche = tk.Entry(barre, width=20) 
         self.__recherche.pack(side="left", padx=5)
         self.__recherche.bind("<Return>", lambda event: self.rechercherTicket())
@@ -111,14 +113,21 @@ class GUI:
     def rechercherTicket(self):
         saisie = self.__recherche.get()
         if not saisie.strip(): 
-            self.effacer_recherche()
+            self.effacerRecherche()
             return 
-        try : 
-            numero = lire_numero_ticket(saisie) 
-        except ValueError as erreur : 
-            messagebox.showerror("Recherche",str(erreur))
-            return
-        self.__numero_recherche = numero 
+        texte = saisie.strip()
+        if texte.isdigit():
+            try:
+                self.__numero_recherche = self.ticket.lireNumeroTicket(texte)
+            except ValueError as erreur:
+                messagebox.showerror("Recherche", str(erreur))
+                return
+        else:
+            try:
+                self.__numero_recherche = self.ticket.normaliserPlaque(texte)
+            except ValueError as erreur:
+                messagebox.showerror("Recherche", str(erreur))
+                return
         self.refreshTable()
 
     def effacerRecherche(self): 
@@ -130,9 +139,9 @@ class GUI:
         if self.__numero_recherche is None:
             texte = "" 
         elif self.dataframe.empty : 
-            texte =f"aucun ticket n° {self.__numero_recherche}" 
+            texte = f"aucun ticket trouvé pour {self.__numero_recherche}"
         else : 
-            texte = f"ticket n° {self.__numero_recherche} trouvé " 
+            texte = f"ticket(s) trouvé(s) : {self.__numero_recherche}"
         self.__resultat_recherche.config(text=texte)
 
 
