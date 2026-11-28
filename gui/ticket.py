@@ -9,13 +9,6 @@ from io import StringIO
 import math
 
 def lire_numero_ticket(saisie : str) -> int : 
-    """convertirr le texte de la barre de recherche en numéro de ticket
-
-    pre : aucune 
-    post renvoie le numéro saisi, espaces autour ignorés. ne modifie rien 
-    exceptions :
-        ValueError si saisi n'est pas un nombre entier strictement positif. 
-    """ 
     texte = saisie.strip()
     est_numero_valide = texte.isdigit() and int(texte) > 0 
     if not est_numero_valide :
@@ -107,7 +100,6 @@ class Ticket:
         if pay:
             self.__sql.Command("""UPDATE tickets SET paid_ticket = 1 WHERE id = ?""", (ticketId,))
             messagebox.showinfo("Succès", "Paiement enregistré !")
-             
 
     def FormatJson(self):
         cursor = self.__sql.Command("SELECT id as référence,heure_entree as arrivée, heure_sortie as sortie FROM tickets")
@@ -117,12 +109,6 @@ class Ticket:
         return json.dumps(data, ensure_ascii=False, indent=4)
 
     def toPandas(self, numero: int | None = None) -> pd.DataFrame: 
-        """ renvoie les tickets sous formes de tableau, prêt à être affichés. 
-        pre : aucune 
-        post : renvoie tous les tickets si numero vaut None, sinon uniquement 
-        le ticket portant ce numéro (tableau vide s'il n'existe pas) 
-        le tableau renvoyé est aussi rangé dans le self.DateFrame. 
-        """ 
         requete = 'SELECT id AS "référence", heure_entree AS "arrivée", heure_sortie AS "sortie", paid_ticket as payé FROM tickets' 
         parametres = () 
         if numero is not None : 
