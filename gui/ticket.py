@@ -14,6 +14,7 @@ class Ticket:
     def __init__(self):
         self.__parking = Parking()
         self.__sql = SQL()
+        self.nettoyageRGPD()
         self.toPandas()
 
 
@@ -141,6 +142,25 @@ class Ticket:
             messagebox.showinfo("Succès", "Paiement enregistré !")
             return total
         return None
+    
+    def supprimer(self, ticketId):
+        if not messagebox.askyesno("Confirmation", f"Supprimer définitivement le ticket {ticketId} ?"):
+            return
+        result = self.__sql.Command("DELETE FROM tickets WHERE id = ?", (ticketId,))
+        if isinstance(result, Exception):
+            messagebox.showerror("Erreur", f"Impossible de supprimer le ticket : {result}")
+            return
+        if result.rowcount == 0:
+            messagebox.showerror("Erreur", "Aucun ticket trouvé pour cet ID.")
+            return
+        messagebox.showinfo("Succès", f"Ticket {ticketId} supprimé.")
+
+    def nettoyageRGPD(self):
+        self.__sql.Command("DELETE FROM tickets WHERE heure_sortie IS NOT NULL AND heure_sortie < datetime('now', 'localtime', '-2 years')")
+        self.__sql.Command("UPDATE tickets SET plaque = NULL WHERE heure_sortie IS NOT NULL AND paid_ticket = 1 AND plaque IS NOT NULL")
+
+    def anonymiserPlaque(self, ticketId):
+        self.__sql.Command("UPDATE tickets SET plaque = NULL WHERE id = ?", (ticketId,))
 
     def FormatJson(self):
         cursor = self.__sql.Command("SELECT id as référence, plaque, heure_entree as arrivée, heure_sortie as sortie FROM tickets")
@@ -150,7 +170,7 @@ class Ticket:
         return json.dumps(data, ensure_ascii=False, indent=4)
 
     def toPandas(self, recherche: int | str | None = None) -> pd.DataFrame:
-        requete = 'SELECT id AS "référence", plaque AS "plaque", heure_entree AS "arrivée", heure_sortie AS "sortie", paid_ticket as payé FROM tickets'
+        requete = 'SELECT id AS "Référence", plaque AS "Plaque", heure_entree AS "Entrée", heure_sortie AS "Sortie", paid_ticket AS "Paiement" FROM tickets'
         parametres = () 
         if recherche is not None:
             if isinstance(recherche, int):
@@ -171,6 +191,8 @@ class Ticket:
                 self.dataframe[col_id], errors="coerce"
             ).astype("Int64")
 
+            col_plaque = self.dataframe.columns[1]
+            self.dataframe[col_plaque] = self.dataframe[col_plaque].fillna("Anonymisée")
             col_sortie = self.dataframe.columns[3]
             self.dataframe[col_sortie] = self.dataframe[col_sortie].fillna("En cours")
 

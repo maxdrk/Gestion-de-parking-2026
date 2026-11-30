@@ -85,6 +85,7 @@ class GUI:
         tk.Button(self.__actions_frame,text="+ Nouvelle entrée",width=18,command=self.enter).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Enregistrer sortie",width=18,command=self.sortiSelection).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Payer ticket",width=18,command=self.payerSelection).pack(side="left", padx=5)
+        tk.Button(self.__actions_frame,text="Supprimer ticket",width=18,command=self.supprimerSelection).pack(side="left", padx=5)        
         tk.Button(self.__actions_frame,text="Télécharger le reçu",width=18,command=self.telechargerRecu).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Actualiser",width=12,command=self.refreshTable).pack(side="left", padx=5)
         self.creerBarreRecherche()
@@ -166,6 +167,13 @@ class GUI:
             montant = self.ticket.payer(ticket_id)
             if montant is not None:
                 self._genererRecu(ticket_id)
+                self.ticket.anonymiserPlaque(ticket_id)
+            self.refreshTable()
+
+    def supprimerSelection(self):
+        ticket_id = self.idTicketSelectionne()
+        if ticket_id is not None:
+            self.ticket.supprimer(ticket_id)
             self.refreshTable()
 
     def telechargerRecu(self):
