@@ -79,17 +79,18 @@ class Ticket:
 
     def obtenirDonneesRecu(self, ticketId):
         ligne = self.__sql.Command(
-            "SELECT heure_entree, heure_sortie, paid_ticket FROM tickets WHERE id = ?",
+            "SELECT plaque,heure_entree, heure_sortie, paid_ticket FROM tickets WHERE id = ?",
             (ticketId,),
         ).fetchone()
         if ligne is None:
             return None
-        heure_entree, heure_sortie, paye = ligne
+        plaque, heure_entree, heure_sortie, paye = ligne
         if heure_sortie is None or not paye:
             return None
         entree = datetime.fromisoformat(heure_entree)
         sortie = datetime.fromisoformat(heure_sortie)
         return {
+            "plaque" : plaque,
             "ticket_id": ticketId,
             "entree": entree,
             "sortie": sortie,

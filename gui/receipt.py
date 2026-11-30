@@ -6,7 +6,7 @@ import sys
 
 class Receipt:
 
-    def generate(self, ticket_id, entree, sortie, total):
+    def generate(self, ticket_id, plaque, entree, sortie, total):
         duree = sortie - entree
         date_paiement = datetime.now()
 
@@ -21,25 +21,26 @@ class Receipt:
         pdf = canvas.Canvas(str(filename), pagesize=(80 * mm, 130 * mm))
 
         pdf.setFont("Helvetica-Bold", 14)
-        pdf.drawCentredString(40 * mm, 120 * mm, "PARKING")
+        pdf.drawCentredString(40 * mm, 120 * mm, "PARKING VALMONT")
 
         pdf.setFont("Helvetica", 10)
         pdf.drawCentredString(40 * mm, 112 * mm, "Reçu de paiement")
         pdf.line(5 * mm, 107 * mm, 75 * mm, 107 * mm)
-        pdf.drawString(5 * mm, 98 * mm, f"Ticket : {ticket_id}")
-        pdf.drawString(5 * mm, 88 * mm, f"Entrée : {entree:%d/%m/%Y %H:%M}")
-        pdf.drawString(5 * mm, 78 * mm, f"Sortie : {sortie:%d/%m/%Y %H:%M}")
-        pdf.drawString(5 * mm, 68 * mm, f"Durée : {duree}")
-        pdf.drawString(5 * mm, 58 * mm, f"Payé le : {date_paiement:%d/%m/%Y %H:%M}")
+        pdf.drawString(5 * mm, 98 * mm, f"Plaque : {plaque or 'Non renseignée'}")
+        pdf.drawString(5 * mm, 88 * mm, f"Ticket : {ticket_id}")
+        pdf.drawString(5 * mm, 78 * mm, f"Entrée : {entree:%d/%m/%Y %H:%M}")
+        pdf.drawString(5 * mm, 68 * mm, f"Sortie : {sortie:%d/%m/%Y %H:%M}")
+        pdf.drawString(5 * mm, 58 * mm, f"Durée : {duree}")
+        pdf.drawString(5 * mm, 48 * mm, f"Payé le : {date_paiement:%d/%m/%Y %H:%M}")
 
-        pdf.line(5 * mm, 50 * mm, 75 * mm, 50 * mm)
+        pdf.line(5 * mm, 42 * mm, 75 * mm, 42 * mm)
 
         pdf.setFont("Helvetica-Bold", 14)
 
-        pdf.drawCentredString(40 * mm, 38 * mm, f"TOTAL : {total:.2f} EUR")
+        pdf.drawCentredString(40 * mm, 32 * mm, f"TOTAL : {total:.2f} EUR")
 
         pdf.setFont("Helvetica", 10)
-        pdf.drawCentredString(40 * mm, 20 * mm, "Merci pour votre visite !")
+        pdf.drawCentredString(40 * mm, 16 * mm, "Merci pour votre visite !")
         pdf.save()
 
         return filename
