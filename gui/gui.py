@@ -5,7 +5,7 @@ from tkinter import messagebox
 from tkinter import simpledialog
 from classe.parking import Parking
 from tkinter import ttk
-from pandastable import Table
+from gui.receipt import Receipt
 
 class GUI:
 
@@ -16,6 +16,7 @@ class GUI:
         self.current_page = None
         self.sql =  SQL()
         self.parking = Parking()
+        self.receipt = Receipt()
         self.ticket = Ticket()
         self.dataframe = self.ticket.toPandas()
         self.StatusPage()
@@ -84,6 +85,7 @@ class GUI:
         tk.Button(self.__actions_frame,text="+ Nouvelle entrée",width=18,command=self.enter).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Enregistrer sortie",width=18,command=self.sortiSelection).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Payer ticket",width=18,command=self.payerSelection).pack(side="left", padx=5)
+        tk.Button(self.__actions_frame,text="Télécharger le reçu",width=18,command=self.telechargerRecu).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Actualiser",width=12,command=self.refreshTable).pack(side="left", padx=5)
         self.creerBarreRecherche()
         self.__table_frame = tk.Frame(self.__status_frame)
@@ -161,8 +163,27 @@ class GUI:
     def payerSelection(self):
         ticket_id = self.idTicketSelectionne()
         if ticket_id is not None:
-            self.ticket.payer(ticket_id)
+            montant = self.ticket.payer(ticket_id)
+            if montant is not None:
+                self._genererRecu(ticket_id)
             self.refreshTable()
+
+    def telechargerRecu(self):
+        ticket_id = self.idTicketSelectionne()
+        if ticket_id is None:
+            return
+        self._genererRecu(ticket_id)
+
+    def _genererRecu(self, ticket_id):
+        donnees = self.ticket.obtenirDonneesRecu(ticket_id)
+        if donnees is None:
+            messagebox.showinfo(
+                "Reçu indisponible",
+                "Le reçu est disponible après la sortie et le paiement du ticket.",
+            )
+            return
+        fichier = self.receipt.generate(**donnees)
+        messagebox.showinfo("Reçu généré", f"Le reçu a été enregistré dans :\n{fichier}")
 
     def idTicketSelectionne(self):
         selection = self.tableau.selection()

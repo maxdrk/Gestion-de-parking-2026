@@ -70,6 +70,32 @@ class Ticket:
     def getId(self, ticketId):
         return self.__sql.Command("SELECT id, heure_entree, heure_sortie FROM tickets WHERE id = ?",(ticketId,)).fetchone()
 
+    @staticmethod
+    def calculerTarif(entree, sortie):
+        duree_minutes = (sortie - entree).total_seconds() / 60
+        minutes_facturables = max(0, duree_minutes - 30)
+        tranches = math.ceil(minutes_facturables / 15)
+        return min(tranches * 0.30, 12)
+
+    def obtenirDonneesRecu(self, ticketId):
+        ligne = self.__sql.Command(
+            "SELECT heure_entree, heure_sortie, paid_ticket FROM tickets WHERE id = ?",
+            (ticketId,),
+        ).fetchone()
+        if ligne is None:
+            return None
+        heure_entree, heure_sortie, paye = ligne
+        if heure_sortie is None or not paye:
+            return None
+        entree = datetime.fromisoformat(heure_entree)
+        sortie = datetime.fromisoformat(heure_sortie)
+        return {
+            "ticket_id": ticketId,
+            "entree": entree,
+            "sortie": sortie,
+            "total": self.calculerTarif(entree, sortie),
+        }
+
     def ObtenirTicket(self, ticketId):
         ticket = self.getId(ticketId)
         if ticket is None:
@@ -105,17 +131,15 @@ class Ticket:
         entree = datetime.fromisoformat(heure_entree)
         sortie = datetime.fromisoformat(heure_sortie)
         duree = sortie - entree
-        duree_minutes = duree.total_seconds() / 60
-    
         messagebox.showinfo("Info", f"Durée du stationnement : {duree}")
-        minutes_facturables = max(0, duree_minutes - 30)
-        tranches = math.ceil(minutes_facturables / 15)
-        total = min(tranches * 0.30, 12)
+        total = self.calculerTarif(entree, sortie)
     
         pay = messagebox.askyesno("Confirmation", f"Montant à payer : {total:.2f} €\nConfirmer le paiement ?")
         if pay:
             self.__sql.Command("""UPDATE tickets SET paid_ticket = 1 WHERE id = ?""", (ticketId,))
             messagebox.showinfo("Succès", "Paiement enregistré !")
+            return total
+        return None
 
     def FormatJson(self):
         cursor = self.__sql.Command("SELECT id as référence, plaque, heure_entree as arrivée, heure_sortie as sortie FROM tickets")

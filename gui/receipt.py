@@ -1,0 +1,45 @@
+from datetime import datetime
+from reportlab.pdfgen import canvas
+from reportlab.lib.units import mm
+from pathlib import Path
+import sys
+
+class Receipt:
+
+    def generate(self, ticket_id, entree, sortie, total):
+        duree = sortie - entree
+        date_paiement = datetime.now()
+
+        if getattr(sys, "frozen", False):
+            dossier_application = Path(sys.executable).resolve().parent
+        else:
+            dossier_application = Path(__file__).resolve().parent.parent
+        dossier_reçus = dossier_application / "receipts"
+        dossier_reçus.mkdir(parents=True, exist_ok=True)
+        filename = dossier_reçus / f"receipt_{ticket_id}.pdf"
+
+        pdf = canvas.Canvas(str(filename), pagesize=(80 * mm, 130 * mm))
+
+        pdf.setFont("Helvetica-Bold", 14)
+        pdf.drawCentredString(40 * mm, 120 * mm, "PARKING")
+
+        pdf.setFont("Helvetica", 10)
+        pdf.drawCentredString(40 * mm, 112 * mm, "Reçu de paiement")
+        pdf.line(5 * mm, 107 * mm, 75 * mm, 107 * mm)
+        pdf.drawString(5 * mm, 98 * mm, f"Ticket : {ticket_id}")
+        pdf.drawString(5 * mm, 88 * mm, f"Entrée : {entree:%d/%m/%Y %H:%M}")
+        pdf.drawString(5 * mm, 78 * mm, f"Sortie : {sortie:%d/%m/%Y %H:%M}")
+        pdf.drawString(5 * mm, 68 * mm, f"Durée : {duree}")
+        pdf.drawString(5 * mm, 58 * mm, f"Payé le : {date_paiement:%d/%m/%Y %H:%M}")
+
+        pdf.line(5 * mm, 50 * mm, 75 * mm, 50 * mm)
+
+        pdf.setFont("Helvetica-Bold", 14)
+
+        pdf.drawCentredString(40 * mm, 38 * mm, f"TOTAL : {total:.2f} EUR")
+
+        pdf.setFont("Helvetica", 10)
+        pdf.drawCentredString(40 * mm, 20 * mm, "Merci pour votre visite !")
+        pdf.save()
+
+        return filename
