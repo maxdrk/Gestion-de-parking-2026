@@ -21,6 +21,8 @@ class SQL:
         }
         if "plaque" not in colonnes:
             self.__connection.execute("ALTER TABLE tickets ADD COLUMN plaque TEXT")
+        if "riverain" not in colonnes:
+            self.__connection.execute("ALTER TABLE tickets ADD COLUMN riverain BOOLEAN DEFAULT 0")        
         self.__connection.commit()
     def CloseSql(self):
         self.__connection.close()

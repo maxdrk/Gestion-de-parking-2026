@@ -1,7 +1,7 @@
 from classe.parking import Parking
 from classe.sql import SQL
 from tkinter import messagebox
-from datetime import datetime
+from datetime import datetime, timedelta
 from tkinter import simpledialog
 import json
 import pandas as pd
@@ -72,20 +72,33 @@ class Ticket:
         return self.__sql.Command("SELECT id, heure_entree, heure_sortie FROM tickets WHERE id = ?",(ticketId,)).fetchone()
 
     @staticmethod
-    def calculerTarif(entree, sortie):
-        duree_minutes = (sortie - entree).total_seconds() / 60
+    def minutesHorsDimanche(entree, sortie):
+        minutes = 0
+        moment = entree
+        while moment < sortie:
+            if moment.weekday() != 6:   
+                minutes += 1
+            moment += timedelta(minutes=1)
+        return minutes
+
+    @staticmethod
+    def calculerTarif(entree, sortie, riverain=False):
+        duree_minutes = Ticket.minutesHorsDimanche(entree, sortie)
         minutes_facturables = max(0, duree_minutes - 30)
         tranches = math.ceil(minutes_facturables / 15)
-        return min(tranches * 0.30, 12)
+        total = min(tranches * 0.30, 12)
+        if riverain:
+            total = total * 0.5
+        return round(total, 2)
 
     def obtenirDonneesRecu(self, ticketId):
         ligne = self.__sql.Command(
-            "SELECT plaque,heure_entree, heure_sortie, paid_ticket FROM tickets WHERE id = ?",
+            "SELECT plaque,heure_entree, heure_sortie, paid_ticket, riverain FROM tickets WHERE id = ?",
             (ticketId,),
         ).fetchone()
         if ligne is None:
             return None
-        plaque, heure_entree, heure_sortie, paye = ligne
+        plaque, heure_entree, heure_sortie, paye, riverain = ligne
         if heure_sortie is None or not paye:
             return None
         entree = datetime.fromisoformat(heure_entree)
@@ -95,7 +108,8 @@ class Ticket:
             "ticket_id": ticketId,
             "entree": entree,
             "sortie": sortie,
-            "total": self.calculerTarif(entree, sortie),
+            "total": self.calculerTarif(entree, sortie, bool(riverain)),
+            "riverain": bool(riverain),
         }
 
     def ObtenirTicket(self, ticketId):
@@ -134,11 +148,13 @@ class Ticket:
         sortie = datetime.fromisoformat(heure_sortie)
         duree = sortie - entree
         messagebox.showinfo("Info", f"Durée du stationnement : {duree}")
-        total = self.calculerTarif(entree, sortie)
+        riverain = messagebox.askyesno("Carte riverain", "Le client présente-t-il une carte riverain ?")
+        total = self.calculerTarif(entree, sortie, riverain)
+        reduction = "\n(réduction riverain -50 % appliquée)" if riverain else ""
     
-        pay = messagebox.askyesno("Confirmation", f"Montant à payer : {total:.2f} €\nConfirmer le paiement ?")
+        pay = messagebox.askyesno("Confirmation", f"Montant à payer : {total:.2f} €{reduction}\nConfirmer le paiement ?")
         if pay:
-            self.__sql.Command("""UPDATE tickets SET paid_ticket = 1 WHERE id = ?""", (ticketId,))
+            self.__sql.Command("""UPDATE tickets SET paid_ticket = 1, riverain = ? WHERE id = ?""", (int(riverain), ticketId))
             messagebox.showinfo("Succès", "Paiement enregistré !")
             return total
         return None

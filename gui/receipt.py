@@ -6,7 +6,7 @@ import sys
 
 class Receipt:
 
-    def generate(self, ticket_id, plaque, entree, sortie, total):
+    def generate(self, ticket_id, plaque, entree, sortie, total, riverain=False):
         duree = sortie - entree
         date_paiement = datetime.now()
 
@@ -35,9 +35,15 @@ class Receipt:
 
         pdf.line(5 * mm, 42 * mm, 75 * mm, 42 * mm)
 
-        pdf.setFont("Helvetica-Bold", 14)
+        if riverain:
+            pdf.setFont("Helvetica", 9)
+            pdf.drawCentredString(40 * mm, 35 * mm, "Réduction riverain -50 % appliquée")
+            y_total = 26 * mm
+        else:
+            y_total = 32 * mm
 
-        pdf.drawCentredString(40 * mm, 32 * mm, f"TOTAL : {total:.2f} EUR")
+        pdf.setFont("Helvetica-Bold", 14)
+        pdf.drawCentredString(40 * mm, y_total, f"TOTAL : {total:.2f} EUR")
 
         pdf.setFont("Helvetica", 10)
         pdf.drawCentredString(40 * mm, 16 * mm, "Merci pour votre visite !")
