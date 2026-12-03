@@ -48,7 +48,7 @@ class TestPayer(BaseTemporaire):
         self.ticket = Ticket()
 
     def payer(self, ticketId, confirmation=True, saisie=None):
-        with patch("gui.ticket.messagebox.askyesno", return_value=confirmation), \
+        with patch("gui.ticket.messagebox.askyesno", side_effect=[False, confirmation]), \
              patch("gui.ticket.messagebox.showinfo"), \
              patch("gui.ticket.messagebox.showerror"), \
              patch("gui.ticket.simpledialog.askinteger", return_value=saisie):
