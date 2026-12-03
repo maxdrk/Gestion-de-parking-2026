@@ -41,7 +41,7 @@ class TestCalculerTarif(unittest.TestCase):
     def testSortieAvantEntreeGratuit(self) : 
         self.assertAlmostEqual(Ticket.calculerTarif(ENTREE, sortieApres(-5)), 0.0, places=2)
 
-class estNormaliserPlaque(unittest.TestCase) : 
+class TestNormaliserPlaque(unittest.TestCase) : 
 
     def testPlaqueDejaNormalisee(self):
         self.assertEqual(Ticket.normaliserPlaque("1-ABC-123"), "1-ABC-123")
