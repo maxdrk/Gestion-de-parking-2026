@@ -61,11 +61,16 @@ class GUI:
         for colonne in colonnes:
             self.tableau.heading(colonne, text=colonne)
             self.tableau.column(colonne, anchor="center", width=150)
+            self.tableau.column(colonnes[0], width=80, stretch=False)
 
         for ligne in self.dataframe.itertuples(index=False, name=None):
             self.tableau.insert("", "end", values=ligne)
 
-        self.tableau.pack(fill="both", expand=True)
+        barre = ttk.Scrollbar(self.__table_frame, orient="vertical", command=self.tableau.yview)
+        self.tableau.configure(yscrollcommand=barre.set)
+        barre.pack(side="right", fill="y")
+        self.tableau.pack(side="left", fill="both", expand=True)
+
     def backMenu(self):
         self.showPage(self.__frame)
 
@@ -85,7 +90,7 @@ class GUI:
         tk.Button(self.__actions_frame,text="+ Nouvelle entrée",width=18,command=self.enter).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Enregistrer sortie",width=18,command=self.sortiSelection).pack(side="left", padx=5)
         tk.Button(self.__actions_frame,text="Payer ticket",width=18,command=self.payerSelection).pack(side="left", padx=5)
-        tk.Button(self.__actions_frame,text="Télécharger le reçu",width=18,command=self.telechargerRecu).pack(side="left", padx=5)
+        tk.Button(self.__actions_frame,text="Supprimer ticket",width=18,command=self.supprimerSelection).pack(side="left", padx=5)        
         tk.Button(self.__actions_frame,text="Actualiser",width=12,command=self.refreshTable).pack(side="left", padx=5)
         self.creerBarreRecherche()
         self.__table_frame = tk.Frame(self.__status_frame)
@@ -166,13 +171,14 @@ class GUI:
             montant = self.ticket.payer(ticket_id)
             if montant is not None:
                 self._genererRecu(ticket_id)
+                self.ticket.anonymiserPlaque(ticket_id)
             self.refreshTable()
 
-    def telechargerRecu(self):
+    def supprimerSelection(self):
         ticket_id = self.idTicketSelectionne()
-        if ticket_id is None:
-            return
-        self._genererRecu(ticket_id)
+        if ticket_id is not None:
+            self.ticket.supprimer(ticket_id)
+            self.refreshTable()
 
     def _genererRecu(self, ticket_id):
         donnees = self.ticket.obtenirDonneesRecu(ticket_id)
