@@ -4,6 +4,7 @@ Application Python de gestion d’un parking. Elle permet de créer des tickets 
 
 Présentation du projet : [wiki](https://github.com/maxdrk/Gestion-de-parking-2026/wiki).
 
+
 ## Lancer l’application
 
 ### Depuis les sources
@@ -33,6 +34,15 @@ python main_tui.py   # Interface terminal Textual
 ### Exécutable Windows
 
 Un exécutable Windows est disponible dans `output/valmont.exe`. Il peut être démarré directement depuis l’Explorateur de fichiers. La base `tickets.db` est créée dans le dossier de travail au premier lancement.
+
+## Tests unitaires
+
+Depuis la racine du projet, avec l’environnement virtuel activé, lancer toute la suite ou un seul module :
+
+```bash
+python -m unittest
+python -m unittest tests.test_ticket
+```
 
 ## Fonctionnalités
 

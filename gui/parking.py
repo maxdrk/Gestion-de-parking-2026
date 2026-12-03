@@ -1,4 +1,4 @@
-from sql import SQL
+from gui.sql import SQL
 class Parking:
 
     def __init__(self, capacity=220):
