@@ -61,11 +61,16 @@ class GUI:
         for colonne in colonnes:
             self.tableau.heading(colonne, text=colonne)
             self.tableau.column(colonne, anchor="center", width=150)
+            self.tableau.column(colonnes[0], width=80, stretch=False)
 
         for ligne in self.dataframe.itertuples(index=False, name=None):
             self.tableau.insert("", "end", values=ligne)
 
-        self.tableau.pack(fill="both", expand=True)
+        barre = ttk.Scrollbar(self.__table_frame, orient="vertical", command=self.tableau.yview)
+        self.tableau.configure(yscrollcommand=barre.set)
+        barre.pack(side="right", fill="y")
+        self.tableau.pack(side="left", fill="both", expand=True)
+
     def backMenu(self):
         self.showPage(self.__frame)
 
