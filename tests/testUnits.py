@@ -3,7 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 
-from gui.sql import SQL
+from classe.sql import SQL
 
 
 class TestSQL(unittest.TestCase):
