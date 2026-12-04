@@ -9,6 +9,7 @@ class SQL:
         self.__connection.execute("""
             CREATE TABLE IF NOT EXISTS tickets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                plaque TEXT NOT NULL,
                 heure_entree TEXT NOT NULL DEFAULT
                     (datetime('now', 'localtime')),
                 heure_sortie TEXT,

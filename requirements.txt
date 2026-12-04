@@ -1,4 +1,4 @@
 pandas 
 pandastable
 textual
-
+reportlab
