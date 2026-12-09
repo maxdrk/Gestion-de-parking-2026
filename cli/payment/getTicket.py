@@ -18,6 +18,7 @@ def getTickets(connexion, id):
         return None
     if paid_ticket == 1:
         print("Le ticket est déjà payé")
+        return None
     entree = datetime.datetime.fromisoformat(heure_entree)
     sortie = datetime.datetime.fromisoformat(heure_sortie)
     duree = sortie - entree
@@ -36,8 +37,15 @@ def getTickets(connexion, id):
     ).strip().lower()
 
     if confirmation == "y":
-        connexion.execute("""UPDATE tickets SET paid_ticket = 1 WHERE id = ?""",(id,))
-        connexion.commit()
+        with connexion:
+            resultat = connexion.execute(
+                """UPDATE tickets SET paid_ticket = 1, montant_centimes = ?
+                   WHERE id = ? AND COALESCE(paid_ticket, 0) = 0""",
+                (round(total * 100), id),
+            )
+        if resultat.rowcount == 0:
+            print("Paiement déjà enregistré ou ticket introuvable.")
+            return None
         print("Paiement confirmé.")
         return total
 

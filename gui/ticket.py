@@ -93,12 +93,12 @@ class Ticket:
 
     def obtenirDonneesRecu(self, ticketId):
         ligne = self.__sql.Command(
-            "SELECT plaque,heure_entree, heure_sortie, paid_ticket, riverain FROM tickets WHERE id = ?",
+            "SELECT plaque,heure_entree, heure_sortie, paid_ticket, riverain, montant_centimes FROM tickets WHERE id = ?",
             (ticketId,),
         ).fetchone()
         if ligne is None:
             return None
-        plaque, heure_entree, heure_sortie, paye, riverain = ligne
+        plaque, heure_entree, heure_sortie, paye, riverain, montant_centimes = ligne
         if heure_sortie is None or not paye:
             return None
         entree = datetime.fromisoformat(heure_entree)
@@ -108,7 +108,10 @@ class Ticket:
             "ticket_id": ticketId,
             "entree": entree,
             "sortie": sortie,
-            "total": self.calculerTarif(entree, sortie, bool(riverain)),
+            "total": (
+                montant_centimes / 100 if montant_centimes is not None
+                else self.calculerTarif(entree, sortie, bool(riverain))
+            ),
             "riverain": bool(riverain),
         }
 
@@ -154,7 +157,17 @@ class Ticket:
     
         pay = messagebox.askyesno("Confirmation", f"Montant à payer : {total:.2f} €{reduction}\nConfirmer le paiement ?")
         if pay:
-            self.__sql.Command("""UPDATE tickets SET paid_ticket = 1, riverain = ? WHERE id = ?""", (int(riverain), ticketId))
+            resultat = self.__sql.Command(
+                """UPDATE tickets SET paid_ticket = 1, riverain = ?, montant_centimes = ?
+                   WHERE id = ? AND COALESCE(paid_ticket, 0) = 0""",
+                (int(riverain), round(total * 100), ticketId),
+            )
+            if isinstance(resultat, Exception):
+                messagebox.showerror("Erreur", f"Impossible d’enregistrer le paiement : {resultat}")
+                return None
+            if resultat.rowcount == 0:
+                messagebox.showinfo("Info", "Paiement déjà enregistré ou ticket introuvable.")
+                return None
             messagebox.showinfo("Succès", "Paiement enregistré !")
             return total
         return None
@@ -186,7 +199,7 @@ class Ticket:
         return json.dumps(data, ensure_ascii=False, indent=4)
 
     def toPandas(self, recherche: int | str | None = None) -> pd.DataFrame:
-        requete = 'SELECT id AS "Référence", plaque AS "Plaque", heure_entree AS "Entrée", heure_sortie AS "Sortie", paid_ticket AS "Paiement" FROM tickets'
+        requete = 'SELECT id AS "Référence", plaque AS "Plaque", heure_entree AS "Entrée", heure_sortie AS "Sortie", paid_ticket AS "Paiement",riverain,montant_centimes as "montant" FROM tickets'
         parametres = () 
         if recherche is not None:
             if isinstance(recherche, int):
