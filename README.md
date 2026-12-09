@@ -35,6 +35,8 @@ python main_tui.py   # Interface terminal Textual
 
 Un exécutable Windows est disponible dans `output/valmont.exe`. Il peut être démarré directement depuis l’Explorateur de fichiers. La base `tickets.db` est créée dans le dossier de travail au premier lancement.
 
+L’interface graphique enregistre les reçus PDF dans `Documents/Parking Valmont/receipts`. Ce dossier est créé au premier reçu. Sous Windows, l’application utilise l’emplacement configuré pour Documents, y compris si ce dossier est redirigé vers OneDrive.
+
 ## Tests unitaires
 
 Depuis la racine du projet, avec l’environnement virtuel activé, lancer toute la suite ou un seul module :

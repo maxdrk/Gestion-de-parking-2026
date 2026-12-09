@@ -4,17 +4,26 @@ from reportlab.lib.units import mm
 from pathlib import Path
 import sys
 
+
+def _dossier_documents():
+    if sys.platform == "win32":
+        from ctypes import create_unicode_buffer, windll
+
+        csidl_personal = 0x0005
+        chemin = create_unicode_buffer(260)
+        if windll.shell32.SHGetFolderPathW(None, csidl_personal, None, 0, chemin) == 0:
+            return Path(chemin.value)
+
+    return Path.home() / "Documents"
+
+
 class Receipt:
 
     def generate(self, ticket_id, plaque, entree, sortie, total, riverain=False):
         duree = sortie - entree
         date_paiement = datetime.now()
 
-        if getattr(sys, "frozen", False):
-            dossier_application = Path(sys.executable).resolve().parent
-        else:
-            dossier_application = Path(__file__).resolve().parent.parent
-        dossier_reçus = dossier_application / "receipts"
+        dossier_reçus = _dossier_documents() / "Parking Valmont" / "receipts"
         dossier_reçus.mkdir(parents=True, exist_ok=True)
         filename = dossier_reçus / f"receipt_{ticket_id}.pdf"
 
