@@ -1,3 +1,4 @@
+import math
 import sys
 from datetime import datetime, timedelta
 
@@ -126,10 +127,18 @@ class TicketTUI:
         total = round(min(tranches * 0.30, 12), 2)
         return duree, total
 
-    def confirmerPaiement(self, ticketId: int) -> None:
-        result = self.__sql.Command("UPDATE tickets SET paid_ticket = 1 WHERE id = ?", (ticketId,))
+    def confirmerPaiement(self, ticketId: int, total: float | None = None) -> None:
+        if total is None:
+            _, total = self.calculerPaiement(ticketId)
+        result = self.__sql.Command(
+            """UPDATE tickets SET paid_ticket = 1, montant_centimes = ?
+               WHERE id = ? AND COALESCE(paid_ticket, 0) = 0""",
+            (round(total * 100), ticketId),
+        )
         if isinstance(result, Exception):
             raise TicketErreur(f"Impossible d'enregistrer le paiement : {result}")
+        if result.rowcount == 0:
+            raise TicketErreur("Paiement déjà enregistré ou ticket introuvable.", info=True)
 
     def lister(self) -> list[tuple]:
         """Renvoie tous les tickets : (référence, arrivée, sortie, payé)."""
@@ -366,7 +375,7 @@ class EnterExitScreen(Screen):
             await self.app.push_screen_wait(MessageModal("Info", "Paiement annulé."))
             return
         try:
-            self.app.tickets.confirmerPaiement(ticketId)
+            self.app.tickets.confirmerPaiement(ticketId, total)
         except TicketErreur as erreur:
             await self.afficherErreur(erreur)
             return

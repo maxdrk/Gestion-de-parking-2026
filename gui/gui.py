@@ -1,4 +1,7 @@
+from datetime import datetime
 import tkinter as tk
+
+import pandas as pd
 from classe.sql import SQL 
 from gui.ticket import Ticket
 from tkinter import messagebox
@@ -12,13 +15,13 @@ class GUI:
     def __init__(self):
         self.app = tk.Tk()
         self.app.title("Gestion de parking")
-        self.app.geometry("500x500")
+        self.app.geometry("1040x620")
+        self.app.minsize(720, 440)
         self.current_page = None
         self.sql =  SQL()
         self.parking = Parking()
         self.receipt = Receipt()
         self.ticket = Ticket()
-        self.dataframe = self.ticket.toPandas()
         self.StatusPage()
         self.showPage(self.__status_frame)
 
@@ -30,7 +33,6 @@ class GUI:
         if self.current_page is not None:
             self.current_page.pack_forget()
         if page == self.__status_frame:
-            self.app.geometry("900x600")
             self.refreshTable()
             page.pack(fill="both", expand=True, padx=20, pady=20)
         else:
@@ -40,36 +42,93 @@ class GUI:
         self.current_page = page
 
 
+    def creerTableau(self):
+        cadre = ttk.Frame(self.__status_frame)
+        cadre.pack(fill="both", expand=True, pady=(8, 0))
+
+        colonnes = {
+            "Ticket": (76, "center"),
+            "Plaque": (132, "w"),
+            "Entrée": (157, "w"),
+            "Sortie": (157, "w"),
+            "Statut": (130, "w"),
+            "Tarif": (100, "w"),
+            "Montant payé": (115, "e"),
+        }
+        style = ttk.Style(self.app)
+        style.configure("Tickets.Treeview", rowheight=30)
+        style.configure("Tickets.Treeview.Heading", padding=(6, 6))
+
+        self.tableau = ttk.Treeview(
+            cadre, columns=list(colonnes), show="headings", selectmode="browse",
+            style="Tickets.Treeview",
+        )
+        for titre, (largeur, alignement) in colonnes.items():
+            self.tableau.heading(titre, text=titre, anchor=alignement)
+            self.tableau.column(titre, width=largeur, minwidth=largeur, anchor=alignement)
+
+        self.tableau.tag_configure("pair", background="white", foreground="gray")
+        self.tableau.tag_configure("impair", background="white", foreground="gray")
+
+        verticale = ttk.Scrollbar(cadre, orient="vertical", command=self.tableau.yview)
+        horizontale = ttk.Scrollbar(cadre, orient="horizontal", command=self.tableau.xview)
+        self.tableau.configure(yscrollcommand=verticale.set, xscrollcommand=horizontale.set)
+        self.tableau.grid(row=0, column=0, sticky="nsew")
+        verticale.grid(row=0, column=1, sticky="ns")
+        horizontale.grid(row=1, column=0, sticky="ew")
+        cadre.rowconfigure(0, weight=1)
+        cadre.columnconfigure(0, weight=1)
+
+    @staticmethod
+    def formaterDate(valeur):
+        if pd.isna(valeur) or valeur == "En cours":
+            return "—"
+        try:
+            return datetime.fromisoformat(valeur).strftime("%d/%m/%Y %H:%M")
+        except ValueError:
+            return valeur
+
     def refreshTable(self):
         self.dataframe = self.ticket.toPandas(self.__numero_recherche)
-        self.afficherResultatRecherche()
-        self.__status_label.config(
-            text=f"Il reste {self.parking.verifCapacity()} places disponibles"
-        )
+        disponibles = self.parking.verifCapacity()
+        self.__status_label.config(text=f"Places disponibles : {disponibles}")
 
-        for widget in self.__table_frame.winfo_children():
-            widget.destroy()
+        selection = self.tableau.selection()
+        position = self.tableau.yview()[0]
+        self.tableau.delete(*self.tableau.get_children())
 
-        colonnes = list(self.dataframe.columns)
-        self.tableau = ttk.Treeview(
-            self.__table_frame,
-            columns=colonnes,
-            show="headings"
-        )
-        self.tableau.bind("<<TreeviewSelect>>", self.onSelect)
+        filtre = self.__filtre_statut.get()
+        nombre = 0
+        for ligne in self.dataframe.sort_values("Référence", ascending=False).itertuples(index=False, name=None):
+            reference, plaque, entree, sortie, paiement, riverain, centimes = ligne
+            if paiement == "Payé":
+                statut = "Payé"
+            elif sortie == "En cours":
+                statut = "En cours"
+            else:
+                statut = "À payer"
+            if filtre != "Tous les statuts" and statut != filtre:
+                continue
 
-        for colonne in colonnes:
-            self.tableau.heading(colonne, text=colonne)
-            self.tableau.column(colonne, anchor="center", width=150)
-            self.tableau.column(colonnes[0], width=80, stretch=False)
+            tarif = "—"
+            if statut == "Payé" and (pd.notna(centimes) or riverain == 1):
+                tarif = "Riverain" if riverain == 1 else "Standard"
+            montant = "—" if pd.isna(centimes) else f"{centimes / 100:.2f} €".replace(".", ",")
+            self.tableau.insert(
+                "", "end", iid=str(reference),
+                values=(reference, plaque, self.formaterDate(entree), self.formaterDate(sortie),
+                        statut, tarif, montant),
+                tags=("pair" if nombre % 2 == 0 else "impair",),
+            )
+            nombre += 1
 
-        for ligne in self.dataframe.itertuples(index=False, name=None):
-            self.tableau.insert("", "end", values=ligne)
+        if selection and self.tableau.exists(selection[0]):
+            self.tableau.selection_set(selection[0])
+            self.tableau.focus(selection[0])
+            self.tableau.yview_moveto(position)
 
-        barre = ttk.Scrollbar(self.__table_frame, orient="vertical", command=self.tableau.yview)
-        self.tableau.configure(yscrollcommand=barre.set)
-        barre.pack(side="right", fill="y")
-        self.tableau.pack(side="left", fill="both", expand=True)
+        texte = f"{nombre} ticket{'s' if nombre > 1 else ''} affiché{'s' if nombre > 1 else ''}"
+        self.__resultat_recherche.config(text=texte if nombre else "Aucun ticket à afficher")
 
     def backMenu(self):
         self.showPage(self.__frame)
@@ -80,22 +139,32 @@ class GUI:
         self.app.quit()
 
     def StatusPage(self):
-        self.__status_frame = tk.Frame(self.app)
-        self.__title = tk.Label(self.__status_frame,text="Tableau de bord - Parking",font=("Arial", 18))
-        self.__title.pack(pady=15)
-        self.__status_label = tk.Label( self.__status_frame,text="",font=("Arial", 12, "bold"))
-        self.__status_label.pack(pady=10)
-        self.__actions_frame = tk.Frame(self.__status_frame)
-        self.__actions_frame.pack(fill="x", padx=20, pady=10)
-        tk.Button(self.__actions_frame,text="+ Nouvelle entrée",width=18,command=self.enter).pack(side="left", padx=5)
-        tk.Button(self.__actions_frame,text="Enregistrer sortie",width=18,command=self.sortiSelection).pack(side="left", padx=5)
-        tk.Button(self.__actions_frame,text="Payer ticket",width=18,command=self.payerSelection).pack(side="left", padx=5)
-        tk.Button(self.__actions_frame,text="Supprimer ticket",width=18,command=self.supprimerSelection).pack(side="left", padx=5)        
-        tk.Button(self.__actions_frame,text="Actualiser",width=12,command=self.refreshTable).pack(side="left", padx=5)
+        self.__status_frame = ttk.Frame(self.app)
+        entete = ttk.Frame(self.__status_frame)
+        entete.pack(fill="x", pady=(0, 16))
+        ttk.Label(entete, text="Tickets du Parking Valmont", font=("TkDefaultFont", 20, "bold")).pack(side="left")
+        self.__status_label = ttk.Label(entete)
+        self.__status_label.pack(side="right")
+
+        actions = ttk.Frame(self.__status_frame)
+        actions.pack(fill="x", pady=(0, 12))
+        for texte, commande in (
+            ("Nouvelle entrée", self.enter),
+            ("Enregistrer la sortie", self.sortiSelection),
+            ("Payer", self.payerSelection),
+            ("Supprimer", self.supprimerSelection),
+            ("Actualiser", self.refreshTable),
+        ):
+            ttk.Button(actions, text=texte, command=commande).pack(side="left", padx=(0, 6))
+
         self.creerBarreRecherche()
-        self.__table_frame = tk.Frame(self.__status_frame)
-        self.__table_frame.pack(fill="both", expand=True, padx=20, pady=10)
-        tk.Button(self.__status_frame,text="Quitter",command=self.quitApp).pack(pady=10)
+        self.creerTableau()
+
+        pied = ttk.Frame(self.__status_frame)
+        pied.pack(fill="x", pady=(10, 0))
+        self.__resultat_recherche = ttk.Label(pied)
+        self.__resultat_recherche.pack(side="left")
+        ttk.Button(pied, text="Quitter", command=self.quitApp).pack(side="right")
 
     def enter(self):
         plaque = simpledialog.askstring("Nouvelle entrée", "Plaque d'immatriculation :", parent=self.app)
@@ -104,18 +173,23 @@ class GUI:
         self.ticket.enter(plaque)
         self.effacerRecherche()
 
-    def creerBarreRecherche(self) : 
-        self.__numero_recherche = None 
-        barre = tk.Frame(self.__status_frame) 
-        barre.pack(fill='x', padx=20, pady=5)
-        tk.Label(barre, text= "N° ticket / plaque :").pack(side="left",padx=5) 
-        self.__recherche = tk.Entry(barre, width=20) 
-        self.__recherche.pack(side="left", padx=5)
+    def creerBarreRecherche(self):
+        self.__numero_recherche = None
+        barre = ttk.Frame(self.__status_frame)
+        barre.pack(fill="x")
+        ttk.Label(barre, text="N° ticket ou plaque").pack(side="left", padx=(0, 6))
+        self.__recherche = ttk.Entry(barre, width=17)
+        self.__recherche.pack(side="left", padx=(0, 6))
         self.__recherche.bind("<Return>", lambda event: self.rechercherTicket())
-        tk.Button(barre, text="Rechercher", width=12, command=self.rechercherTicket).pack(side="left", padx=5)
-        tk.Button(barre, text="Tout afficher", width=12, command=self.effacerRecherche).pack(side="left", padx=5)
-        self.__resultat_recherche = tk.Label(barre, text="")
-        self.__resultat_recherche.pack(side="left", padx=10)
+        ttk.Button(barre, text="Rechercher", command=self.rechercherTicket).pack(side="left", padx=(0, 4))
+        ttk.Button(barre, text="Effacer", command=self.effacerRecherche).pack(side="left")
+        self.__filtre_statut = ttk.Combobox(
+            barre, state="readonly", width=16,
+            values=("Tous les statuts", "En cours", "À payer", "Payé"),
+        )
+        self.__filtre_statut.current(0)
+        self.__filtre_statut.pack(side="right")
+        self.__filtre_statut.bind("<<ComboboxSelected>>", lambda event: self.refreshTable())
 
     def rechercherTicket(self):
         saisie = self.__recherche.get()
@@ -141,23 +215,6 @@ class GUI:
         self.__recherche.delete(0, tk.END) 
         self.__numero_recherche = None 
         self.refreshTable() 
-
-    def afficherResultatRecherche(self) : 
-        if self.__numero_recherche is None:
-            texte = "" 
-        elif self.dataframe.empty : 
-            texte = f"aucun ticket trouvé pour {self.__numero_recherche}"
-        else : 
-            texte = f"ticket(s) trouvé(s) : {self.__numero_recherche}"
-        self.__resultat_recherche.config(text=texte)
-
-
-    def onSelect(self,event):
-        selection = self.tableau.selection()
-        if selection:
-            item_id = selection[0]
-            self.valeurs = self.tableau.item(item_id, "values")
-            self.ticket_id_selectionne = int(self.valeurs[0])
 
     def sortiSelection(self):
         ticket_id = self.idTicketSelectionne()
@@ -196,8 +253,7 @@ class GUI:
         if not selection:
             messagebox.showinfo("Sélection requise", "Cliquez d'abord sur un ticket dans le tableau.")
             return None
-        valeurs = self.tableau.item(selection[0], "values")
-        return int(valeurs[0])
+        return int(selection[0])
 
 
 

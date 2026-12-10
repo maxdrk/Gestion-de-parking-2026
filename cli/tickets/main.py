@@ -1,19 +1,10 @@
 from cli.tickets import enter
 from cli.tickets import exit
-import sqlite3
+from classe.sql import ouvrir_base
 from cli.tickets import Formjson
 
 
-connection = sqlite3.connect("tickets.db")
-connection.execute("""
-    CREATE TABLE IF NOT EXISTS tickets (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        heure_entree TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-        heure_sortie TEXT,
-        paid_ticket boolean
-    )
-""")
-
+connection = ouvrir_base()
 
 def script():
     while True:

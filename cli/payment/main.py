@@ -1,18 +1,8 @@
-import sqlite3
+from classe.sql import ouvrir_base
 import cli.payment.getTicket as getTicket
 
 def initSql():
-    connexion = sqlite3.connect("tickets.db")
-    connexion.execute("""
-        CREATE TABLE IF NOT EXISTS tickets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            heure_entree TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-            heure_sortie TEXT,
-            prix float,
-            paid_tickets boolean
-        )
-    """)
-    return connexion
+    return ouvrir_base()
 
 def init():
     connexion = initSql()

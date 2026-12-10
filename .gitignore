@@ -1,5 +1,5 @@
 venv/
-*.db
+tickets.db
 __pycache__/*
 *.pyc
 .idea/
